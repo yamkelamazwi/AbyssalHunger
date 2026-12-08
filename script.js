@@ -404,6 +404,63 @@ function drawCorals() {
     }
 }
 
+const whaleBones = [];
+
+for (let i = 0; i < 15; i++) {
+
+    whaleBones.push({
+        x: (Math.random() - 0.5) * 10000,
+        size: 60 + Math.random() * 80
+    });
+
+}
+
+function drawWhaleBones() {
+
+    const baseY =
+        800 - camera.y + canvas.height * 0.55;
+
+    ctx.strokeStyle = "#aab3b8";
+    ctx.lineWidth = 4;
+
+    for (const bone of whaleBones) {
+
+        const screenX =
+            bone.x - camera.x + canvas.width / 2;
+
+        const ridge =
+            Math.sin(
+                (bone.x * 0.01) +
+                (camera.x * 0.002)
+            ) * 40
+
+            +
+
+            Math.sin(
+                (bone.x * 0.03) +
+                (camera.x * 0.001)
+            ) * 20;
+
+        const screenY =
+            baseY + ridge;
+
+        for (let i = 0; i < 6; i++) {
+
+            ctx.beginPath();
+
+            ctx.arc(
+                screenX + i * 12,
+                screenY,
+                bone.size * 0.15,
+                Math.PI,
+                0
+            );
+
+            ctx.stroke();
+        }
+    }
+}
+
 function gameLoop() {
 
     // Ocean gradient
@@ -544,6 +601,7 @@ ctx.fillRect(
     drawDepth();
     drawCorals();
     drawSeabed();
+    drawWhaleBones();
 
     requestAnimationFrame(gameLoop);
 }
