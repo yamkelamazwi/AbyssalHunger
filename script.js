@@ -461,6 +461,214 @@ function drawWhaleBones() {
     }
 }
 
+const ambientFish = [];
+
+for (let i = 0; i < 50; i++) {
+
+    ambientFish.push({
+        x: (Math.random() - 0.5) * 3000,
+        y: 200 + Math.random() * 800,
+        speed: 0.5 + Math.random(),
+        size: 3 + Math.random() * 3
+    });
+
+}
+
+function drawAmbientFish() {
+
+    ctx.fillStyle = "rgba(180,220,255,0.5)";
+
+    for (const fishy of ambientFish) {
+
+        fishy.x += fishy.speed;
+
+        const screenX =
+            fishy.x - camera.x + canvas.width / 2;
+
+        const screenY =
+            fishy.y - camera.y + canvas.height * 0.55;
+
+        if (
+            screenX < -50 ||
+            screenX > canvas.width + 50
+        ) {
+            continue;
+        }
+
+        ctx.beginPath();
+
+        ctx.ellipse(
+            screenX,
+            screenY,
+            fishy.size,
+            fishy.size * 0.5,
+            0,
+            0,
+            Math.PI * 2
+        );
+
+        ctx.fill();
+    }
+}
+
+const shadows = [];
+
+for (let i = 0; i < 12; i++) {
+
+    shadows.push({
+        x: (Math.random() - 0.5) * 6000,
+        y: 400 + Math.random() * 1200,
+        width: 150 + Math.random() * 250,
+        height: 40 + Math.random() * 80,
+        speed: 0.1 + Math.random() * 0.2
+    });
+
+}
+
+function drawShadows() {
+
+    for (const shadow of shadows) {
+
+        shadow.x += shadow.speed;
+
+        const screenX =
+            shadow.x - camera.x + canvas.width / 2;
+
+        const screenY =
+            shadow.y - camera.y + canvas.height * 0.55;
+
+        if (
+            screenX < -300 ||
+            screenX > canvas.width + 300
+        ) {
+            continue;
+        }
+
+        ctx.fillStyle =
+            "rgba(0,0,0,0.12)";
+
+        ctx.beginPath();
+
+        ctx.ellipse(
+            screenX,
+            screenY,
+            shadow.width,
+            shadow.height,
+            0,
+            0,
+            Math.PI * 2
+        );
+
+        ctx.fill();
+    }
+}
+
+function drawFog() {
+
+    const fogStrength =
+        Math.min(
+            depth / 400,
+            0.6
+        );
+
+    const fogGradient =
+        ctx.createRadialGradient(
+            canvas.width / 2,
+            canvas.height * 0.55,
+            50,
+            canvas.width / 2,
+            canvas.height * 0.55,
+            canvas.width * 0.75
+        );
+
+    fogGradient.addColorStop(
+        0,
+        `rgba(0,0,0,0)`
+    );
+
+    fogGradient.addColorStop(
+        1,
+        `rgba(0,0,0,${fogStrength})`
+    );
+
+    ctx.fillStyle = fogGradient;
+
+    ctx.fillRect(
+        0,
+        0,
+        canvas.width,
+        canvas.height
+    );
+}
+
+const deepEyes = [];
+
+for (let i = 0; i < 25; i++) {
+
+    deepEyes.push({
+        x: (Math.random() - 0.5) * 8000,
+        y: 500 + Math.random() * 2000,
+        size: 2 + Math.random() * 3
+    });
+
+}
+
+function drawDeepEyes() {
+
+    if (depth < 150) return;
+
+    const visibility =
+        Math.min(
+            (depth - 150) / 300,
+            1
+        );
+
+    for (const eye of deepEyes) {
+
+        const screenX =
+            eye.x - camera.x + canvas.width / 2;
+
+        const screenY =
+            eye.y - camera.y + canvas.height * 0.55;
+
+        if (
+            screenX < -50 ||
+            screenX > canvas.width + 50 ||
+            screenY < -50 ||
+            screenY > canvas.height + 50
+        ) {
+            continue;
+        }
+
+        ctx.fillStyle =
+            `rgba(0,255,180,${0.25 * visibility})`;
+
+        ctx.beginPath();
+
+        ctx.arc(
+            screenX - 4,
+            screenY,
+            eye.size,
+            0,
+            Math.PI * 2
+        );
+
+        ctx.fill();
+
+        ctx.beginPath();
+
+        ctx.arc(
+            screenX + 4,
+            screenY,
+            eye.size,
+            0,
+            Math.PI * 2
+        );
+
+        ctx.fill();
+    }
+}
+
 function gameLoop() {
 
     // Ocean gradient
@@ -598,8 +806,11 @@ ctx.fillRect(
     
     updateFish();
     drawFish();
+    drawFog();
     drawDepth();
     drawCorals();
+    drawAmbientFish();
+    drawDeepEyes();
     drawSeabed();
     drawWhaleBones();
 
