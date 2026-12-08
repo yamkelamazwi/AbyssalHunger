@@ -10,6 +10,7 @@ function resizeCanvas() {
 window.addEventListener("resize", resizeCanvas);
 resizeCanvas();
 
+let depth = 15;
 let time = 0;
 let currentTime = 0;
 
@@ -82,8 +83,13 @@ function updateFish() {
     fish.x += dx * 0.05;
     fish.y += dy * 0.05;
 
-    camera.x = fish.x;
-    camera.y = fish.y;
+    camera.x += (fish.x - camera.x) * 0.05;
+    camera.y += (fish.y - camera.y) * 0.05;
+
+    depth = Math.max(
+    0,
+    Math.floor(fish.y / 20) + 15
+);
 }
 
 function drawFish() {
@@ -227,6 +233,177 @@ function drawSurface() {
     ctx.fill();
 }
 
+function drawDepth() {
+
+    ctx.fillStyle = "white";
+
+    ctx.font = "20px Arial";
+
+    ctx.fillText(
+        `Depth: ${depth}m`,
+        20,
+        40
+    );
+}
+
+function drawSeabed() {
+
+    ctx.fillStyle = "#142028";
+
+    ctx.beginPath();
+
+    const baseY =
+        800 - camera.y + canvas.height * 0.55;
+
+    ctx.moveTo(0, canvas.height);
+
+    for (let x = 0; x <= canvas.width; x += 40) {
+
+        const ridge =
+            Math.sin(
+                (x * 0.01) +
+                (camera.x * 0.002)
+            ) * 40
+
+            +
+
+            Math.sin(
+                (x * 0.03) +
+                (camera.x * 0.001)
+            ) * 20;
+
+        ctx.lineTo(
+            x,
+            baseY + ridge
+        );
+    }
+
+    ctx.lineTo(
+        canvas.width,
+        canvas.height
+    );
+
+    ctx.closePath();
+
+    ctx.fill();
+}
+
+const corals = [];
+
+for (let i = 0; i < 100; i++) {
+
+    corals.push({
+        x: (Math.random() - 0.5) * 10000,
+        size: 20 + Math.random() * 40
+    });
+}
+
+function drawCorals() {
+
+    const baseY =
+        800 - camera.y + canvas.height * 0.55;
+
+    ctx.fillStyle = "#203840";
+
+    for (const coral of corals) {
+
+        const screenX =
+            coral.x - camera.x + canvas.width / 2;
+
+        const ridge =
+            Math.sin(
+                (coral.x * 0.01) +
+                (camera.x * 0.002)
+            ) * 40
+
+            +
+
+            Math.sin(
+                (coral.x * 0.03) +
+                (camera.x * 0.001)
+            ) * 20;
+
+        const screenY =
+            baseY + ridge;
+
+        ctx.beginPath();
+
+        ctx.moveTo(screenX, screenY);
+
+        ctx.lineTo(
+            screenX - coral.size * 0.4,
+            screenY - coral.size
+        );
+
+        ctx.lineTo(
+            screenX,
+            screenY - coral.size * 0.7
+        );
+
+        ctx.lineTo(
+            screenX + coral.size * 0.4,
+            screenY - coral.size
+        );
+
+        ctx.closePath();
+
+        ctx.fill();
+    }
+}
+
+function drawCorals() {
+
+    const baseY =
+        800 - camera.y + canvas.height * 0.55;
+
+    ctx.fillStyle = "#203840";
+
+    for (const coral of corals) {
+
+        const screenX =
+            coral.x - camera.x + canvas.width / 2;
+
+        const ridge =
+            Math.sin(
+                (coral.x * 0.01) +
+                (camera.x * 0.002)
+            ) * 40
+
+            +
+
+            Math.sin(
+                (coral.x * 0.03) +
+                (camera.x * 0.001)
+            ) * 20;
+
+        const screenY =
+            baseY + ridge;
+
+        ctx.beginPath();
+
+        ctx.moveTo(screenX, screenY);
+
+        ctx.lineTo(
+            screenX - coral.size * 0.4,
+            screenY - coral.size
+        );
+
+        ctx.lineTo(
+            screenX,
+            screenY - coral.size * 0.7
+        );
+
+        ctx.lineTo(
+            screenX + coral.size * 0.4,
+            screenY - coral.size
+        );
+
+        ctx.closePath();
+
+        ctx.fill();
+    }
+}
+
 function gameLoop() {
 
     // Ocean gradient
@@ -254,6 +431,21 @@ function gameLoop() {
 
     drawSurface();
 
+    const darkness = Math.min(
+    depth / 1000,
+    0.75
+);
+
+ctx.fillStyle =
+    `rgba(0,0,20,${darkness})`;
+
+ctx.fillRect(
+    0,
+    0,
+    canvas.width,
+    canvas.height
+);
+
     // Sun rays
     for (let i = 0; i < 12; i++) {
 
@@ -261,8 +453,14 @@ function gameLoop() {
             i * 180 +
             Math.sin(time + i) * 40;
 
-        ctx.fillStyle =
-            "rgba(255,255,255,0.03)";
+        const lightStrength =
+    Math.max(
+        0,
+        0.03 - (depth * 0.00004)
+    );
+
+    ctx.fillStyle =
+    `rgba(255,255,255,${lightStrength})`;
 
         ctx.fillRect(
             x,
@@ -271,6 +469,9 @@ function gameLoop() {
             canvas.height
         );
     }
+
+    drawSeabed();
+
 
     // Deep particles
     for (const particle of deepParticles) {
@@ -340,6 +541,9 @@ function gameLoop() {
     
     updateFish();
     drawFish();
+    drawDepth();
+    drawCorals();
+    drawSeabed();
 
     requestAnimationFrame(gameLoop);
 }
