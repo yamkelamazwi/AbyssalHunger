@@ -18,6 +18,7 @@ resizeCanvas();
 
 let depth = 15;
 let biomass = 0;
+let stage = 1;
 let time = 0;
 let currentTime = 0;
 
@@ -163,7 +164,21 @@ for (let i = 0; i < 150; i++) {
     });
 }
 
+function updateEvolution() {
 
+    if (biomass >= 200) {
+        stage = 4;
+    }
+    else if (biomass >= 100) {
+        stage = 3;
+    }
+    else if (biomass >= 40) {
+        stage = 2;
+    }
+    else {
+        stage = 1;
+    }
+}
 
 function updateFish() {
 
@@ -276,7 +291,7 @@ function updateFish() {
                 size: 6
             });
         }
-    }
+    }updateEvolution();
 }
 
 
@@ -304,20 +319,38 @@ function drawFish() {
     const bodyWave =
         Math.sin(performance.now() * 0.015) * 2;
 
+let bodyLength = 25;
+let bodyHeight = 12;
+
+if (stage === 2) {
+ bodyLength = 30;
+ bodyHeight = 14;
+}
+
+if (stage === 3) {
+ bodyLength = 35;
+ bodyHeight = 16;
+}
+
+if (stage === 4) {
+ bodyLength = 40;
+ bodyHeight = 18;
+}    
+
     // Body
     ctx.fillStyle = "#7aff8f";
 
     ctx.beginPath();
 
-    ctx.ellipse(
-        bodyWave,
-        0,
-        25,
-        12,
-        0,
-        0,
-        Math.PI * 2
-    );
+ctx.ellipse(
+ bodyWave,
+ 0,
+ bodyLength,
+ bodyHeight,
+ 0,
+ 0,
+ Math.PI * 2
+);
 
     ctx.fill();
 
@@ -327,17 +360,20 @@ function drawFish() {
 
     ctx.beginPath();
 
-    ctx.moveTo(-20, 0);
+    ctx.moveTo(
+ -bodyLength * 0.8,
+ 0
+);
 
     ctx.lineTo(
-        -40,
-        -10 + tailSwing
-    );
+ -bodyLength * 1.6,
+ -10 + tailSwing
+);
 
     ctx.lineTo(
-        -40,
-        10 + tailSwing
-    );
+ -bodyLength * 1.6,
+ 10 + tailSwing
+);
 
     ctx.closePath();
 
@@ -348,26 +384,109 @@ function drawFish() {
 
     ctx.beginPath();
 
-    ctx.moveTo(-5, -10);
-    ctx.lineTo(-12, -25);
-    ctx.lineTo(5, -12);
+    if (stage >= 2) {
+
+ ctx.fillStyle = "#66ff99";
+
+ ctx.beginPath();
+
+ ctx.moveTo(
+  -bodyLength * 0.2,
+  bodyHeight * 0.8
+ );
+
+ ctx.lineTo(
+  -bodyLength * 0.8,
+  bodyHeight * 1.8
+ );
+
+ ctx.lineTo(
+  bodyLength * 0.1,
+  bodyHeight
+ );
+
+ ctx.closePath();
+
+ ctx.fill();
+}
+
+if (stage >= 2) {
+
+ ctx.fillStyle = "#5fe06f";
+
+ ctx.beginPath();
+
+ ctx.moveTo(-20, -5);
+ ctx.lineTo(-30, -18);
+ ctx.lineTo(-10, -8);
+
+ ctx.closePath();
+ ctx.fill();
+}
+
+    ctx.moveTo(
+ -bodyLength * 0.2,
+ -bodyHeight
+);
+
+ctx.lineTo(
+ -bodyLength * 0.45,
+ -bodyHeight * 2.2
+);
+
+ctx.lineTo(
+ bodyLength * 0.2,
+ -bodyHeight
+);
 
     ctx.closePath();
 
     ctx.fill();
 
+    if (stage >= 3) {
+
+ ctx.fillStyle = "#5fe06f";
+
+ ctx.beginPath();
+
+ ctx.moveTo(
+  bodyLength,
+  0
+ );
+
+ ctx.lineTo(
+  bodyLength + 15,
+  5
+ );
+
+ ctx.lineTo(
+  bodyLength,
+  12
+ );
+
+ ctx.closePath();
+
+ ctx.fill();
+}
+
     // Eye
-    ctx.fillStyle = "#ffffff";
+    ctx.fillStyle =
+ stage >= 4
+ ? "#00ffcc"
+ : "#ffffff";
 
     ctx.beginPath();
 
-    ctx.arc(
-        10,
-        -3,
-        3,
-        0,
-        Math.PI * 2
-    );
+    const eyeSize =
+ stage >= 3 ? 5 : 3;
+
+ctx.arc(
+ bodyLength * 0.4,
+ -3,
+ eyeSize,
+ 0,
+ Math.PI * 2
+);
 
     ctx.fill();
 
@@ -401,7 +520,18 @@ function drawBiomass() {
     );
 }
 
+function drawStage() {
 
+    ctx.fillStyle = "white";
+
+    ctx.font = "20px Arial";
+
+    ctx.fillText(
+        `Stage: ${stage}`,
+        20,
+        100
+    );
+}
 
 
 function drawFoodFish() {
@@ -1091,6 +1221,7 @@ drawFish();
 
 drawDepth();
 drawBiomass();
+drawStage();
 
     requestAnimationFrame(gameLoop);
 }
