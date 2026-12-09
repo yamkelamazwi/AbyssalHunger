@@ -2,9 +2,15 @@
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
 
+const joystickBase =
+ document.getElementById("joystickBase");
+
+const joystickStick =
+ document.getElementById("joystickStick");
+
 function resizeCanvas() {
-    canvas.width = window.innerWidth;
-    canvas.height = window.innerHeight;
+ canvas.width = window.innerWidth;
+ canvas.height = window.innerHeight;
 }
 
 window.addEventListener("resize", resizeCanvas);
@@ -22,10 +28,12 @@ const current = {
 
 // Fish
 const fish = {
-    x: 0,
-    y: 0,
-    speed: 4,
-    angle: 0
+ x: 0,
+ y: 0,
+ speed: 4,
+ angle: 0,
+ vx: 0,
+ vy: 0
 };
 
 // Camera
@@ -37,6 +45,9 @@ const camera = {
 // Input
 let targetX = canvas.width / 2;
 let targetY = canvas.height / 2;
+let joystickX = 0;
+let joystickY = 0;
+let joystickActive = false;
 
 canvas.addEventListener("pointermove", (event) => {
 
@@ -48,6 +59,78 @@ canvas.addEventListener("pointermove", (event) => {
         camera.y +
         (event.clientY - canvas.height / 2);
 });
+
+joystickBase.addEventListener(
+ "pointerdown",
+ () => {
+  joystickActive = true;
+ }
+);
+
+window.addEventListener(
+ "pointerup",
+ () => {
+
+  joystickActive = false;
+
+  joystickX = 0;
+  joystickY = 0;
+
+  joystickStick.style.left = "50%";
+  joystickStick.style.top = "50%";
+ }
+);
+
+window.addEventListener(
+ "pointermove",
+ (event) => {
+
+  if (!joystickActive) return;
+
+  const rect =
+   joystickBase.getBoundingClientRect();
+
+  const centerX =
+   rect.left + rect.width / 2;
+
+  const centerY =
+   rect.top + rect.height / 2;
+
+  let dx =
+   event.clientX - centerX;
+
+  let dy =
+   event.clientY - centerY;
+
+  const distance =
+   Math.sqrt(dx * dx + dy * dy);
+
+  const maxDistance = 30;
+
+  if (distance > maxDistance) {
+
+   dx =
+    dx / distance *
+    maxDistance;
+
+   dy =
+    dy / distance *
+    maxDistance;
+  }
+
+  joystickX =
+   dx / maxDistance;
+
+  joystickY =
+   dy / maxDistance;
+
+  joystickStick.style.left =
+   `calc(50% + ${dx}px)`;
+
+  joystickStick.style.top =
+   `calc(50% + ${dy}px)`;
+ }
+);
 
 
 // Foreground particles
@@ -73,24 +156,57 @@ for (let i = 0; i < 150; i++) {
     });
 }
 
+
+
 function updateFish() {
 
-    const dx = targetX - fish.x;
-    const dy = targetY - fish.y;
+ if (joystickActive) {
 
-    fish.angle = Math.atan2(dy, dx);
+    fish.vx += joystickX * 0.25;
+    fish.vy += joystickY * 0.25;
 
-    fish.x += dx * 0.05;
-    fish.y += dy * 0.05;
-
-    camera.x += (fish.x - camera.x) * 0.05;
-    camera.y += (fish.y - camera.y) * 0.05;
-
-    depth = Math.max(
-    0,
-    Math.floor(fish.y / 20) + 15
-);
 }
+
+fish.vx *= 0.96;
+fish.vy *= 0.96;
+
+fish.x += fish.vx;
+fish.y += fish.vy;
+
+if (
+    Math.abs(fish.vx) > 0.01 ||
+    Math.abs(fish.vy) > 0.01
+) {
+    fish.angle = Math.atan2(
+        fish.vy,
+        fish.vx
+    );
+}
+else {
+
+ // do nothing when joystick released
+
+}
+
+ const fishRadius = 20;
+
+ const seabedY =
+  getSeabedHeight(fish.x);
+
+ if (fish.y + fishRadius > seabedY) {
+  fish.y = seabedY - fishRadius;
+ }
+
+ camera.x += (fish.x - camera.x) * 0.05;
+ camera.y += (fish.y - camera.y) * 0.05;
+
+ depth = Math.max(
+  0,
+  Math.floor(fish.y / 20) + 15
+ );
+}
+
+
 
 function drawFish() {
 
@@ -246,35 +362,104 @@ function drawDepth() {
     );
 }
 
+function getSeabedHeight(worldX) {
+    return (
+
+        // Average ocean depth
+        2500
+
+        // Massive ocean basins
+        + Math.sin(worldX * 0.00015) * 1200
+
+        // Large ridge systems
+        + Math.sin(worldX * 0.0005) * 600
+
+        // Medium ridges
+        + Math.sin(worldX * 0.002) * 200
+
+        // Small detail
+        + Math.sin(worldX * 0.02) * 40
+    );
+}
+
+function getTrenchDepth(worldX) {
+
+    let depth = 0;
+
+    const trenches = [
+        {
+            x: 10000,
+            width: 3000,
+            depth: 1500
+        },
+        {
+            x: -15000,
+            width: 5000,
+            depth: 2500
+        }
+    ];
+
+    for (const trench of trenches) {
+
+        const distance =
+            Math.abs(worldX - trench.x);
+
+        if (distance < trench.width) {
+
+            const strength =
+                Math.cos(
+                    (distance / trench.width) *
+                    Math.PI * 0.5
+                );
+
+            depth +=
+                strength * trench.depth;
+        }
+    }
+
+    return depth;
+}
+
+function getSeabedY(worldX) {
+    const baseY =
+        800 - camera.y + canvas.height * 0.55;
+
+    const ridge =
+        Math.sin(
+            (worldX * 0.01) +
+            (camera.x * 0.002)
+        ) * 40
+        +
+        Math.sin(
+            (worldX * 0.03) +
+            (camera.x * 0.001)
+        ) * 20;
+
+    return baseY + ridge;
+}
+
 function drawSeabed() {
 
     ctx.fillStyle = "#142028";
 
     ctx.beginPath();
 
-    const baseY =
-        800 - camera.y + canvas.height * 0.55;
-
     ctx.moveTo(0, canvas.height);
 
     for (let x = 0; x <= canvas.width; x += 40) {
 
-        const ridge =
-            Math.sin(
-                (x * 0.01) +
-                (camera.x * 0.002)
-            ) * 40
+        const worldX =
+            x + camera.x - canvas.width / 2;
 
-            +
+        const worldY =
+            getSeabedHeight(worldX);
 
-            Math.sin(
-                (x * 0.03) +
-                (camera.x * 0.001)
-            ) * 20;
+        const screenY =
+            worldY - camera.y + canvas.height / 2;
 
         ctx.lineTo(
             x,
-            baseY + ridge
+            screenY
         );
     }
 
@@ -298,58 +483,6 @@ for (let i = 0; i < 100; i++) {
     });
 }
 
-function drawCorals() {
-
-    const baseY =
-        800 - camera.y + canvas.height * 0.55;
-
-    ctx.fillStyle = "#203840";
-
-    for (const coral of corals) {
-
-        const screenX =
-            coral.x - camera.x + canvas.width / 2;
-
-        const ridge =
-            Math.sin(
-                (coral.x * 0.01) +
-                (camera.x * 0.002)
-            ) * 40
-
-            +
-
-            Math.sin(
-                (coral.x * 0.03) +
-                (camera.x * 0.001)
-            ) * 20;
-
-        const screenY =
-            baseY + ridge;
-
-        ctx.beginPath();
-
-        ctx.moveTo(screenX, screenY);
-
-        ctx.lineTo(
-            screenX - coral.size * 0.4,
-            screenY - coral.size
-        );
-
-        ctx.lineTo(
-            screenX,
-            screenY - coral.size * 0.7
-        );
-
-        ctx.lineTo(
-            screenX + coral.size * 0.4,
-            screenY - coral.size
-        );
-
-        ctx.closePath();
-
-        ctx.fill();
-    }
-}
 
 function drawCorals() {
 
@@ -735,7 +868,7 @@ ctx.fillRect(
         );
     }
 
-    drawSeabed();
+    
 
 
     // Deep particles
@@ -805,14 +938,18 @@ ctx.fillRect(
 
     
     updateFish();
-    drawFish();
-    drawFog();
-    drawDepth();
-    drawCorals();
-    drawAmbientFish();
-    drawDeepEyes();
-    drawSeabed();
-    drawWhaleBones();
+
+drawFog();
+drawAmbientFish();
+drawDeepEyes();
+
+drawSeabed();
+drawCorals();
+drawWhaleBones();
+
+drawFish();
+
+drawDepth();
 
     requestAnimationFrame(gameLoop);
 }
