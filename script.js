@@ -17,6 +17,7 @@ window.addEventListener("resize", resizeCanvas);
 resizeCanvas();
 
 let depth = 15;
+let biomass = 0;
 let time = 0;
 let currentTime = 0;
 
@@ -41,6 +42,8 @@ const camera = {
     x: 0,
     y: 0
 };
+
+
 
 // Input
 let targetX = canvas.width / 2;
@@ -67,7 +70,8 @@ joystickBase.addEventListener(
  }
 );
 
-window.addEventListener(
+
+  window.addEventListener(
  "pointerup",
  () => {
 
@@ -75,6 +79,9 @@ window.addEventListener(
 
   joystickX = 0;
   joystickY = 0;
+
+  targetX = fish.x;
+  targetY = fish.y;
 
   joystickStick.style.left = "50%";
   joystickStick.style.top = "50%";
@@ -272,23 +279,9 @@ function updateFish() {
     }
 }
 
+
  const fishRadius = 20;
 
- const seabedY =
-  getSeabedHeight(fish.x);
-
- if (fish.y + fishRadius > seabedY) {
-  fish.y = seabedY - fishRadius;
- }
-
- camera.x += (fish.x - camera.x) * 0.05;
- camera.y += (fish.y - camera.y) * 0.05;
-
- depth = Math.max(
-  0,
-  Math.floor(fish.y / 20) + 15
- );
-}
 
 
 
@@ -393,6 +386,57 @@ function drawFish() {
     ctx.fill();
 
     ctx.restore();
+}
+
+function drawBiomass() {
+
+    ctx.fillStyle = "white";
+
+    ctx.font = "20px Arial";
+
+    ctx.fillText(
+        `Biomass: ${biomass}`,
+        20,
+        70
+    );
+}
+
+
+
+
+function drawFoodFish() {
+
+    ctx.fillStyle = "#ffd966";
+
+    for (const food of foodFish) {
+
+        const screenX =
+            food.x - camera.x + canvas.width / 2;
+
+        const screenY =
+            food.y - camera.y + canvas.height / 2;
+
+        // body
+        ctx.beginPath();
+        ctx.ellipse(
+            screenX,
+            screenY,
+            6,
+            3,
+            0,
+            0,
+            Math.PI * 2
+        );
+        ctx.fill();
+
+        // tail
+        ctx.beginPath();
+        ctx.moveTo(screenX - 5, screenY);
+        ctx.lineTo(screenX - 10, screenY - 4);
+        ctx.lineTo(screenX - 10, screenY + 4);
+        ctx.closePath();
+        ctx.fill();
+    }
 }
 
 function drawSurface() {
@@ -676,6 +720,16 @@ function drawWhaleBones() {
             ctx.stroke();
         }
     }
+}
+
+const foodFish = [];
+
+for (let i = 0; i < 50; i++) {
+    foodFish.push({
+        x: (Math.random() - 0.5) * 5000,
+        y: 100 + Math.random() * 2000,
+        size: 6
+    });
 }
 
 const ambientFish = [];
@@ -1031,9 +1085,12 @@ drawSeabed();
 drawCorals();
 drawWhaleBones();
 
+drawFoodFish();
+
 drawFish();
 
 drawDepth();
+drawBiomass();
 
     requestAnimationFrame(gameLoop);
 }
