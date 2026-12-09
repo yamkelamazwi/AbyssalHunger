@@ -160,32 +160,116 @@ for (let i = 0; i < 150; i++) {
 
 function updateFish() {
 
- if (joystickActive) {
+    // Joystick control (mobile)
+    if (joystickActive) {
 
-    fish.vx += joystickX * 0.25;
-    fish.vy += joystickY * 0.25;
+    fish.vx = joystickX * 8;
+    fish.vy = joystickY * 8;
 
-}
-
-fish.vx *= 0.96;
-fish.vy *= 0.96;
-
-fish.x += fish.vx;
-fish.y += fish.vy;
-
-if (
-    Math.abs(fish.vx) > 0.01 ||
-    Math.abs(fish.vy) > 0.01
-) {
     fish.angle = Math.atan2(
-        fish.vy,
-        fish.vx
+        joystickY,
+        joystickX
+    );
+
+} else {
+
+    const dx =
+        targetX - fish.x;
+
+    const dy =
+        targetY - fish.y;
+
+    fish.vx = dx * 0.08;
+    fish.vy = dy * 0.08;
+
+    fish.angle = Math.atan2(
+        dy,
+        dx
     );
 }
-else {
 
- // do nothing when joystick released
+    // Water drag
+    fish.vx *= 0.92;
+    fish.vy *= 0.92;
 
+    // Move fish
+    fish.x += fish.vx;
+    fish.y += fish.vy;
+
+    // Rotate fish in movement direction
+    if (
+        Math.abs(fish.vx) > 0.01 ||
+        Math.abs(fish.vy) > 0.01
+    ) {
+        fish.angle = Math.atan2(
+            fish.vy,
+            fish.vx
+        );
+    }
+
+    // Seabed collision
+    const fishRadius = 20;
+
+    const seabedY =
+        getSeabedHeight(fish.x);
+
+    if (fish.y + fishRadius > seabedY) {
+        fish.y = seabedY - fishRadius;
+        fish.vy = 0;
+    }
+
+    // Camera follow
+    camera.x +=
+        (fish.x - camera.x) * 0.05;
+
+    camera.y +=
+        (fish.y - camera.y) * 0.05;
+
+    // Depth meter
+    depth = Math.max(
+        0,
+        Math.floor(fish.y / 20) + 15
+    );
+
+    // Eat food fish
+    for (
+        let i = foodFish.length - 1;
+        i >= 0;
+        i--
+    ) {
+        const food = foodFish[i];
+
+        const dx =
+            food.x - fish.x;
+
+        const dy =
+            food.y - fish.y;
+
+        const distance =
+            Math.sqrt(
+                dx * dx +
+                dy * dy
+            );
+
+        if (distance < 30) {
+
+            biomass += 1;
+
+            foodFish.splice(i, 1);
+
+            foodFish.push({
+                x:
+                    fish.x +
+                    (Math.random() - 0.5) * 2000,
+
+                y:
+                    fish.y +
+                    (Math.random() - 0.5) * 2000,
+
+                size: 6
+            });
+        }
+    }
 }
 
  const fishRadius = 20;
