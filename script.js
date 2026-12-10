@@ -20,8 +20,10 @@ let depth = 15;
 let biomass = 0;
 let stage = 1;
 let gameOver = false;
+let killedBy = "";
 let time = 0;
 let currentTime = 0;
+let usingPointer = true;
 
 // Ocean current
 const current = {
@@ -55,6 +57,7 @@ let joystickY = 0;
 let joystickActive = false;
 
 canvas.addEventListener("pointermove", (event) => {
+    usingPointer = true;
 
     targetX =
         camera.x +
@@ -69,6 +72,7 @@ joystickBase.addEventListener(
  "pointerdown",
  () => {
   joystickActive = true;
+  usingPointer = false;
  }
 );
 
@@ -187,15 +191,15 @@ function updateFish() {
     // Joystick control (mobile)
     if (joystickActive) {
 
-    fish.vx = joystickX * 8;
-    fish.vy = joystickY * 8;
+    fish.vx = joystickX * 6;
+    fish.vy = joystickY * 6;
 
     fish.angle = Math.atan2(
         joystickY,
         joystickX
     );
 
-} else {
+} else if (usingPointer) {
 
     const dx =
         targetX - fish.x;
@@ -203,18 +207,18 @@ function updateFish() {
     const dy =
         targetY - fish.y;
 
-    fish.vx = dx * 0.08;
-    fish.vy = dy * 0.08;
+    fish.vx = dx * 0.03;
+    fish.vy = dy * 0.03;
 
     fish.angle = Math.atan2(
         dy,
         dx
-    );
-}
+    ); 
+} 
 
     // Water drag
-    fish.vx *= 0.92;
-    fish.vy *= 0.92;
+    fish.vx *= 0.97;
+    fish.vy *= 0.97;
 
     // Move fish
     fish.x += fish.vx;
@@ -652,6 +656,63 @@ ctx.fill();
 
 }
 
+function drawFishingBoats() {
+
+ for (const boat of fishingBoats) {
+
+  const screenX =
+   boat.x -
+   camera.x +
+   canvas.width / 2;
+
+  const screenY = 80;
+
+  ctx.strokeStyle = "#aa8833";
+
+  ctx.lineWidth = 2;
+
+  ctx.beginPath();
+
+  ctx.moveTo(
+   screenX,
+   screenY
+  );
+
+  ctx.lineTo(
+   screenX,
+   screenY + boat.hookLength
+  );
+
+  ctx.stroke();
+
+  ctx.fillStyle = "#dddddd";
+
+  ctx.beginPath();
+
+  ctx.arc(
+   screenX,
+   screenY + boat.hookLength,
+   5,
+   0,
+   Math.PI * 2
+  );
+
+  ctx.fill();
+
+  ctx.fillStyle = "#654321";
+
+  ctx.fillRect(
+   screenX - 25,
+   screenY - 10,
+   50,
+   15
+  );
+
+ }
+
+}
+
+
 function drawSurface() {
 
     const surfaceY = 80;
@@ -1032,6 +1093,61 @@ for (let i = 0; i < 25; i++) {
 
 }
 
+const fishingBoats = [];
+
+for (let i = 0; i < 8; i++) {
+
+ const roll = Math.random();
+
+ let type;
+ let hookLength;
+ let speed;
+ let color;
+
+ if (roll < 0.6) {
+
+  type = "Fishing Boat";
+  hookLength = 150;
+  speed = 0.7;
+  color = "#654321";
+
+ }
+
+ else if (roll < 0.9) {
+
+  type = "Trawler";
+  hookLength = 350;
+  speed = 0.5;
+  color = "#555555";
+
+ }
+
+ else {
+
+  type = "Factory Ship";
+  hookLength = 700;
+  speed = 0.3;
+  color = "#333333";
+
+ }
+
+ fishingBoats.push({
+
+  type,
+
+  x:
+   (Math.random() - 0.5) * 30000,
+
+  hookLength,
+
+  speed,
+
+  color
+
+ });
+
+}
+
 const miniBosses = [
 
  {
@@ -1276,6 +1392,18 @@ function updatePredators() {
     fish.y - predator.y
    );
 
+   if (predator.targetX === undefined) {
+
+ predator.targetX =
+  predator.x +
+  (Math.random() - 0.5) * 2000;
+
+ predator.targetY =
+  predator.y +
+  (Math.random() - 0.5) * 1000;
+
+}
+
   let target = null;
 
   if (
@@ -1310,27 +1438,52 @@ else if (
 
   else {
 
-   let nearestDistance = Infinity;
+ if (
+  Math.hypot(
+   predator.targetX - predator.x,
+   predator.targetY - predator.y
+  ) < 100
+ ) {
 
-   for (const food of foodFish) {
+  predator.targetX =
+   predator.x +
+   (Math.random() - 0.5) * 3000;
 
-    const d =
-     Math.hypot(
-      food.x - predator.x,
-      food.y - predator.y
-     );
+  predator.targetY =
+   predator.y +
+   (Math.random() - 0.5) * 1500;
 
-    if (d < nearestDistance) {
+ }
 
-     nearestDistance = d;
+ target = {
 
-     target = food;
+  x: predator.targetX,
 
-    }
+  y: predator.targetY
 
-   }
+ };
+
+ let nearestDistance = Infinity;
+
+ for (const food of foodFish) {
+
+  const d =
+   Math.hypot(
+    food.x - predator.x,
+    food.y - predator.y
+   );
+
+  if (d < 500 && d < nearestDistance) {
+
+   nearestDistance = d;
+
+   target = food;
 
   }
+
+ }
+
+}
 
   if (target) {
 
@@ -1408,6 +1561,59 @@ if (
 
 }
  
+
+}
+
+function updateFishingBoats() {
+
+    for (const boat of fishingBoats) {
+
+        boat.x += boat.speed;
+
+        const hookX = boat.x; 
+
+        const hookY =
+            camera.y -
+            (canvas.height / 2) +
+            80 +
+            boat.hookLength;
+
+        if (boat.type === "Factory Ship") {
+
+            const netLeft = boat.x - 200;
+            const netRight = boat.x + 200;
+            const netTop = hookY;
+            const netBottom = hookY + 30;
+
+            if (
+                fish.x > netLeft &&
+                fish.x < netRight &&
+                fish.y > netTop &&
+                fish.y < netBottom
+            ) {
+
+                killedBy = "FACTORY SHIP NET";
+                gameOver = true;
+
+            }
+
+        } else {
+
+            const distance = Math.hypot(
+                fish.x - hookX,
+                fish.y - hookY
+            );
+
+            if (distance < 40) {
+
+                killedBy = boat.type;
+                gameOver = true;
+
+            }
+
+        }
+
+    }
 
 }
 
@@ -1618,6 +1824,8 @@ updateFish();
 updateFoodFish();
 
 updatePredators();
+updateFishingBoats();
+
 
 drawFog();
 
@@ -1634,6 +1842,8 @@ drawWhaleBones();
 drawFoodFish();
 
 drawPredators();
+drawFishingBoats();
+
 
 drawFish();
 
@@ -1662,7 +1872,7 @@ if (gameOver) {
  ctx.textAlign = "center";
 
  ctx.fillText(
-  "YOU WERE EATEN",
+  `YOU WERE CAUGHT BY ${killedBy}`,
   canvas.width / 2,
   canvas.height / 2
  );
