@@ -19,6 +19,7 @@ resizeCanvas();
 let depth = 15;
 let biomass = 0;
 let stage = 1;
+let gameOver = false;
 let time = 0;
 let currentTime = 0;
 
@@ -181,6 +182,7 @@ function updateEvolution() {
 }
 
 function updateFish() {
+    if (gameOver) return;
 
     // Joystick control (mobile)
     if (joystickActive) {
@@ -282,11 +284,11 @@ function updateFish() {
             foodFish.push({
                 x:
                     fish.x +
-                    (Math.random() - 0.5) * 2000,
+                    (Math.random() - 0.5) * 3000,
 
                 y:
                     fish.y +
-                    (Math.random() - 0.5) * 2000,
+                    (Math.random() - 0.5) * 1500,
 
                 size: 6
             });
@@ -569,6 +571,87 @@ function drawFoodFish() {
     }
 }
 
+function drawPredators() {
+
+ for (const predator of predators) {
+
+  const screenX =
+   predator.x -
+   camera.x +
+   canvas.width / 2;
+
+  const screenY =
+   predator.y -
+   camera.y +
+   canvas.height / 2;
+
+   ctx.save();
+
+ctx.translate(
+ screenX,
+ screenY
+);
+
+ctx.rotate(
+ predator.angle || 0
+);
+
+  ctx.fillStyle = predator.color;
+
+  ctx.beginPath();
+
+  ctx.ellipse(
+ 0,
+ 0,
+ predator.size,
+ predator.size * 0.5,
+ 0,
+ 0,
+ Math.PI * 2
+); 
+
+
+  ctx.fill();
+
+  ctx.beginPath();
+
+  ctx.moveTo(
+ -predator.size * 0.8,
+ 0
+);
+
+ctx.lineTo(
+ -predator.size * 1.5,
+ -predator.size * 0.4
+);
+
+ctx.lineTo(
+ -predator.size * 1.5,
+ predator.size * 0.4
+);
+
+  ctx.closePath();
+
+  ctx.fill();
+  ctx.fillStyle = "#ffffff";
+
+ctx.beginPath();
+
+ctx.arc(
+ predator.size * 0.4,
+ -2,
+ 2,
+ 0,
+ Math.PI * 2
+);
+
+ctx.fill();
+  ctx.restore();
+ 
+ }
+
+}
+
 function drawSurface() {
 
     const surfaceY = 80;
@@ -627,16 +710,16 @@ function getSeabedHeight(worldX) {
         2500
 
         // Massive ocean basins
-        + Math.sin(worldX * 0.00015) * 1200
+        + Math.sin(worldX * 0.00008) * 3000
 
         // Large ridge systems
-        + Math.sin(worldX * 0.0005) * 600
+        + Math.sin(worldX * 0.0002) * 1500
 
         // Medium ridges
-        + Math.sin(worldX * 0.002) * 200
+        + Math.sin(worldX * 0.001) * 800
 
         // Small detail
-        + Math.sin(worldX * 0.02) * 40
+        + Math.sin(worldX * 0.01) * 150
     );
 }
 
@@ -854,13 +937,126 @@ function drawWhaleBones() {
 
 const foodFish = [];
 
-for (let i = 0; i < 50; i++) {
-    foodFish.push({
-        x: (Math.random() - 0.5) * 5000,
-        y: 100 + Math.random() * 2000,
-        size: 6
-    });
+for (let i = 0; i < 250; i++) {
+
+ let spawnY;
+
+ const roll = Math.random();
+
+ if (roll < 0.25) {
+  spawnY = 100 + Math.random() * 1000;
+ }
+ else if (roll < 0.5) {
+  spawnY = 1000 + Math.random() * 2000;
+ }
+ else if (roll < 0.75) {
+  spawnY = 3000 + Math.random() * 3000;
+ }
+ else {
+  spawnY = 6000 + Math.random() * 4000;
+ }
+
+ foodFish.push({
+  x: (Math.random() - 0.5) * 20000,
+  y: spawnY,
+  size: 6
+ });
+
 }
+
+const predators = [];
+
+for (let i = 0; i < 25; i++) {
+
+ let species;
+ let color;
+ let predatorMass;
+ let predatorSpeed;
+ let predatorSize;
+
+ const roll = Math.random();
+
+ if (roll < 0.4) {
+
+  species = "Barracuda";
+  color = "#ffcc44";
+  predatorMass = 50;
+  predatorSpeed = 4;
+  predatorSize = 12;
+
+ }
+
+ else if (roll < 0.8) {
+
+  species = "Shark";
+  color = "#ff5555";
+  predatorMass = 150;
+  predatorSpeed = 3;
+  predatorSize = 20;
+
+ }
+
+ else {
+
+  species = "Alpha";
+  color = "#aa44ff";
+  predatorMass = 500;
+  predatorSpeed = 2;
+  predatorSize = 30;
+
+ }
+
+ predators.push({
+
+  x: (Math.random() - 0.5) * 15000,
+
+  y: 500 + Math.random() * 12000,
+
+  species: species,
+
+  color: color,
+
+  biomass:
+   predatorMass +
+   Math.random() * predatorMass,
+
+  speed: predatorSpeed,
+
+  size: predatorSize,
+
+  vx: 0,
+
+  vy: 0
+
+ });
+
+}
+
+const miniBosses = [
+
+ {
+
+  x: 6000,
+
+  y: 3000,
+
+  biomass: 2000,
+
+  size: 60,
+
+  speed: 1.5,
+
+  color: "#ff00ff",
+
+  angle: 0,
+
+  vx: 0,
+
+  vy: 0
+
+ }
+
+];
 
 const ambientFish = [];
 
@@ -1070,6 +1266,216 @@ function drawDeepEyes() {
     }
 }
 
+function updatePredators() {
+
+ for (const predator of predators) {
+
+  const playerDistance =
+   Math.hypot(
+    fish.x - predator.x,
+    fish.y - predator.y
+   );
+
+  let target = null;
+
+  if (
+ predator.biomass >
+ biomass * 1.25 &&
+ playerDistance < 1200
+) {
+
+ target = fish;
+
+}
+
+else if (
+ biomass >
+ predator.biomass * 1.5 &&
+ playerDistance < 800
+) {
+
+ target = {
+
+  x:
+   predator.x -
+   (fish.x - predator.x),
+
+  y:
+   predator.y -
+   (fish.y - predator.y)
+
+ };
+
+}
+
+  else {
+
+   let nearestDistance = Infinity;
+
+   for (const food of foodFish) {
+
+    const d =
+     Math.hypot(
+      food.x - predator.x,
+      food.y - predator.y
+     );
+
+    if (d < nearestDistance) {
+
+     nearestDistance = d;
+
+     target = food;
+
+    }
+
+   }
+
+  }
+
+  if (target) {
+
+   const dx =
+    target.x - predator.x;
+
+   const dy =
+    target.y - predator.y;
+
+   const dist =
+    Math.hypot(dx, dy);
+
+   if (dist > 0) {
+
+    predator.vx =
+     dx / dist *
+     predator.speed;
+
+    predator.vy =
+     dy / dist *
+     predator.speed;
+
+   }
+
+  }
+
+  predator.x += predator.vx;
+predator.y += predator.vy;
+
+predator.angle =
+ Math.atan2(
+  predator.vy,
+  predator.vx
+ );
+
+for (
+ let i = foodFish.length - 1;
+ i >= 0;
+ i--
+) {
+
+ const food = foodFish[i];
+
+ const distance =
+  Math.hypot(
+   food.x - predator.x,
+   food.y - predator.y
+  );
+
+ if (distance < 25) {
+
+ predator.biomass += 2;
+
+ foodFish.splice(i, 1);
+
+}
+
+}
+
+const attackDistance =
+ Math.hypot(
+  fish.x - predator.x,
+  fish.y - predator.y
+ );
+
+if (
+ predator.biomass >
+ biomass * 1.25 &&
+ attackDistance < 40
+) {
+
+ gameOver = true;
+
+}
+
+}
+ 
+
+}
+
+function maintainFoodPopulation() {
+
+ while (foodFish.length < 300) {
+
+  const schoolX =
+   fish.x +
+   (Math.random() - 0.5) * 5000;
+
+  const schoolY =
+   fish.y +
+   (Math.random() - 0.5) * 2500;
+
+  const schoolSize =
+   5 + Math.floor(Math.random() * 15);
+
+  for (
+   let i = 0;
+   i < schoolSize;
+   i++
+  ) {
+
+   foodFish.push({
+
+    x:
+     schoolX +
+     (Math.random() - 0.5) * 150,
+
+    y:
+     schoolY +
+     (Math.random() - 0.5) * 150,
+
+    size: 6
+
+   });
+
+  }
+
+ }
+
+}
+
+function updateFoodFish() {
+
+ for (const food of foodFish) {
+
+  if (food.vx === undefined) {
+
+   food.vx =
+    (Math.random() - 0.5) * 1.2;
+
+   food.vy =
+    (Math.random() - 0.5) * 0.6;
+
+  }
+
+  food.x += food.vx;
+  food.y += food.vy;
+
+ }
+
+}
+
+
+
+
 function gameLoop() {
 
     // Ocean gradient
@@ -1205,25 +1611,67 @@ ctx.fillRect(
         Math.cos(currentTime * 0.7) * 0.08;
 
     
-    updateFish();
+maintainFoodPopulation();
+
+updateFish();
+
+updateFoodFish();
+
+updatePredators();
 
 drawFog();
+
 drawAmbientFish();
+
 drawDeepEyes();
 
 drawSeabed();
+
 drawCorals();
+
 drawWhaleBones();
 
 drawFoodFish();
 
+drawPredators();
+
 drawFish();
 
 drawDepth();
+
 drawBiomass();
+
 drawStage();
 
-    requestAnimationFrame(gameLoop);
+if (gameOver) {
+
+ ctx.fillStyle =
+  "rgba(0,0,0,0.7)";
+
+ ctx.fillRect(
+  0,
+  0,
+  canvas.width,
+  canvas.height
+ );
+
+ ctx.fillStyle = "#ff4444";
+
+ ctx.font = "64px Arial";
+
+ ctx.textAlign = "center";
+
+ ctx.fillText(
+  "YOU WERE EATEN",
+  canvas.width / 2,
+  canvas.height / 2
+ );
+
 }
+
+requestAnimationFrame(gameLoop); 
+
+}
+
 
 gameLoop();
