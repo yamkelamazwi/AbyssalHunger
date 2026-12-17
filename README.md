@@ -11,7 +11,6 @@
 
 Explore an aquatic environment, control your fish, and experience gameplay centered around movement, hunting, and survival.
 
-This project explores interactive game development using core web technologies without relying on external game engines.
 
 ---
 
@@ -85,10 +84,8 @@ Key learning areas include:
 
 **Yamkela Mazwi**
 
-Aspiring software developer passionate about JavaScript, interactive applications, and game development.
+Software developer passionate about JavaScript, interactive applications, and game development.
 
 **[GitHub Profile](https://github.com/yamkelamazwi)**
 
 ---
-
-⭐ If you find this project interesting, consider starring the repository!
